@@ -612,6 +612,10 @@ void Application::InitializeProtocol() {
             auto display = Board::GetInstance().GetDisplay();
             display->SetChatMessage("system", "");
             SetDeviceState(kDeviceStateIdle);
+            if (!pending_music_url_.empty() && GetDeviceState() == kDeviceStateIdle) {
+                StartNotification(std::move(pending_music_url_), {});
+                pending_music_url_.clear();
+            }
         });
     });
 
@@ -673,6 +677,10 @@ void Application::InitializeProtocol() {
                         } else {
                             SetDeviceState(kDeviceStateListening);
                         }
+                    }
+                    if (!pending_music_url_.empty() && protocol_) {
+                        // Reply finished: end the conversation so the music can start.
+                        protocol_->CloseAudioChannel();
                     }
                 });
             } else if (strcmp(state->valuestring, "sentence_start") == 0) {
@@ -1260,6 +1268,16 @@ void Application::StartNotification(std::string audio_url, std::vector<NotifySub
         ESP_LOGE(TAG, "Failed to start notification playback");
         StopNotification();
     }
+}
+
+void Application::PlayMusicUrl(std::string audio_url) {
+    Schedule([this, url = std::move(audio_url)]() mutable {
+        if (GetDeviceState() == kDeviceStateIdle) {
+            StartNotification(std::move(url), {});
+        } else {
+            pending_music_url_ = std::move(url);
+        }
+    });
 }
 
 void Application::StopNotification() {

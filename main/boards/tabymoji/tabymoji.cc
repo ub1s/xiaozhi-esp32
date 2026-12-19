@@ -1,4 +1,5 @@
 #include "wifi_board.h"
+#include "music_tool.h"
 #include "codecs/no_audio_codec.h"
 #include "lvgl_display.h"
 #include "system_reset.h"
@@ -458,6 +459,7 @@ public:
         InitializeDisplayI2c();
         InitializeDisplay();
         InitializeButton();
+        RegisterTabymojiMusicTool();
         ESP_LOGI(TAG, "Tabymoji board initialized with Tabymoji animation engine");
     }
 

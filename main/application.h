@@ -93,6 +93,12 @@ public:
     void AbortSpeaking(AbortReason reason);
 
     /**
+     * Play an Ogg/Opus stream (music). Starts right away when idle, otherwise after the
+     * assistant finishes its current reply.
+     */
+    void PlayMusicUrl(std::string audio_url);
+
+    /**
      * Toggle chat state (event-based, thread-safe)
      * Sends MAIN_EVENT_TOGGLE_CHAT to be handled in Run()
      */
@@ -145,6 +151,7 @@ private:
     std::string startup_wake_word_hint_message_;
     AudioService audio_service_;
     NotifyPlayer notify_player_;
+    std::string pending_music_url_;
     uint32_t notification_playback_id_ = 0;
     std::unique_ptr<Ota> ota_;
 
