@@ -1,13 +1,13 @@
 {
-    "type": "pocket-wall-e-c3",
+    "type": "tabymoji",
     "target": "esp32c3",
     "builds": [
         {
-            "name": "pocket-wall-e-c3",
+            "name": "tabymoji",
             "language": "en-US",
             "wake_word": "wn9s_hiesp",
             "sdkconfig_append": [
-                "CONFIG_BOARD_TYPE_POCKET_WALL_E_C3=y",
+                "CONFIG_BOARD_TYPE_TABYMOJI=y",
                 "CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y",
                 "CONFIG_PARTITION_TABLE_CUSTOM_FILENAME=\"partitions/v2/4m.csv\"",
                 "CONFIG_OLED_SH1106_128X64=y",

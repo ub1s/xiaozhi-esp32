@@ -26,12 +26,12 @@
 #include <esp_lcd_panel_sh1106.h>
 #endif
 
-#define TAG "PocketWallEC3"
+#define TAG "Tabymoji"
 
 LV_FONT_DECLARE(BUILTIN_TEXT_FONT);
 LV_FONT_DECLARE(BUILTIN_ICON_FONT);
 
-class PocketOledDisplay : public LvglDisplay {
+class TabymojiOledDisplay : public LvglDisplay {
 private:
     enum class DisplayState {
         Starting,
@@ -133,7 +133,7 @@ private:
     }
 
 public:
-    PocketOledDisplay(esp_lcd_panel_io_handle_t panel_io, esp_lcd_panel_handle_t panel,
+    TabymojiOledDisplay(esp_lcd_panel_io_handle_t panel_io, esp_lcd_panel_handle_t panel,
                       int width, int height, bool mirror_x, bool mirror_y)
         : panel_io_(panel_io), panel_(panel) {
         width_ = width;
@@ -150,7 +150,7 @@ public:
         theme_manager.RegisterTheme("dark", dark_theme);
         current_theme_ = dark_theme;
 
-        ESP_LOGI(TAG, "Initialize LVGL for Pocket Wall-E OLED");
+        ESP_LOGI(TAG, "Initialize LVGL for Tabymoji OLED");
         lvgl_port_cfg_t port_cfg = ESP_LVGL_PORT_INIT_CONFIG();
         port_cfg.task_priority = 1;
         port_cfg.task_stack = 6144;
@@ -207,7 +207,7 @@ public:
         }
     }
 
-    ~PocketOledDisplay() {
+    ~TabymojiOledDisplay() {
         if (anim_timer_ != nullptr) {
             lv_timer_delete(anim_timer_);
             anim_timer_ = nullptr;
@@ -248,7 +248,7 @@ public:
         /* Animation Timer */
         anim_timer_ = lv_timer_create(
             [](lv_timer_t* timer) {
-                auto* display = static_cast<PocketOledDisplay*>(lv_timer_get_user_data(timer));
+                auto* display = static_cast<TabymojiOledDisplay*>(lv_timer_get_user_data(timer));
                 if (display != nullptr) {
                     display->OnAnimTimer();
                 }
@@ -367,7 +367,7 @@ public:
     }
 };
 
-class PocketWallEC3Board : public WifiBoard {
+class TabymojiBoard : public WifiBoard {
 private:
     i2c_master_bus_handle_t display_i2c_bus_ = nullptr;
     esp_lcd_panel_io_handle_t panel_io_ = nullptr;
@@ -433,7 +433,7 @@ private:
         ESP_ERROR_CHECK(esp_lcd_panel_invert_color(panel_, false));
         ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_, true));
 
-        display_ = new PocketOledDisplay(panel_io_, panel_, DISPLAY_WIDTH, DISPLAY_HEIGHT, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y);
+        display_ = new TabymojiOledDisplay(panel_io_, panel_, DISPLAY_WIDTH, DISPLAY_HEIGHT, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y);
     }
 
     void InitializeButton() {
@@ -452,11 +452,11 @@ private:
     }
 
 public:
-    PocketWallEC3Board() : boot_button_(BOOT_BUTTON_GPIO) {
+    TabymojiBoard() : boot_button_(BOOT_BUTTON_GPIO) {
         InitializeDisplayI2c();
         InitializeDisplay();
         InitializeButton();
-        ESP_LOGI(TAG, "Pocket Wall-E C3 initialized with Tabymoji animation engine");
+        ESP_LOGI(TAG, "Tabymoji board initialized with Tabymoji animation engine");
     }
 
     virtual AudioCodec* GetAudioCodec() override {
@@ -470,4 +470,4 @@ public:
     }
 };
 
-DECLARE_BOARD(PocketWallEC3Board);
+DECLARE_BOARD(TabymojiBoard);

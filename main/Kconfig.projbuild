@@ -445,9 +445,6 @@ choice BOARD_TYPE
     config BOARD_TYPE_OTTO_ROBOT
         bool "Otto Robot"
         depends on IDF_TARGET_ESP32S3
-    config BOARD_TYPE_POCKET_WALL_E_C3
-        bool "Pocket Wall-E C3"
-        depends on IDF_TARGET_ESP32C3
     config BOARD_TYPE_QUANDONG_S3_DEV_2_8_LCD
         bool "Quandong ESP32-S3 2.8-inch SPI LCD (全动 2.8寸)"
         depends on IDF_TARGET_ESP32S3
@@ -474,6 +471,9 @@ choice BOARD_TYPE
         depends on IDF_TARGET_ESP32S3
     config BOARD_TYPE_SURFER_C3_1_14TFT
         bool "Surfer C3 1.14-inch TFT"
+        depends on IDF_TARGET_ESP32C3
+    config BOARD_TYPE_TABYMOJI
+        bool "Tabymoji (ESP32-C3 + 1.3 OLED)"
         depends on IDF_TARGET_ESP32C3
     config BOARD_TYPE_TAIJI_PI_S3
         bool "Taiji Pi ESP32-S3 (太极小派)"
