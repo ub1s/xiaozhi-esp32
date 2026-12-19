@@ -34,6 +34,11 @@ std::string UrlEncode(const std::string& in) {
     return out;
 }
 
+std::string ProxyKey() {
+    Settings settings("music", false);
+    return settings.GetString("proxy_key", CONFIG_TABYMOJI_MUSIC_KEY);
+}
+
 std::string ProxyBaseUrl() {
     Settings settings("music", false);
     std::string url = settings.GetString("proxy_url", CONFIG_TABYMOJI_MUSIC_PROXY_URL);
@@ -59,7 +64,10 @@ ToolResult PlayMusic(const PropertyList& properties) {
         return std::unexpected("Network unavailable");
     }
     http->SetTimeout(kPrepareTimeoutMs);
-    auto opened = http->Open("GET", base + "/prepare?q=" + UrlEncode(query));
+    if (auto key = ProxyKey(); !key.empty()) {
+        http->SetHeader("Authorization", "Bearer " + key);
+    }
+    auto opened = http->Open("GET", base + "/api/prepare?q=" + UrlEncode(query));
     if (!opened) {
         return std::unexpected("Could not reach the music proxy: " + opened.error().ToString());
     }
