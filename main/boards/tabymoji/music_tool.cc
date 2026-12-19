@@ -108,8 +108,9 @@ ToolResult PlayMusic(const PropertyList& properties) {
 void RegisterTabymojiMusicTool() {
     McpServer::GetInstance().AddTool(
         "self.music.play",
-        "Play a song from YouTube on this device's speaker. Use when the user asks to play music, "
-        "a song, an artist or a genre. Pass the song title and artist as the query. The user stops "
-        "the music by pressing the button.",
+        "Play a song from YouTube on this device's speaker. ALWAYS use this tool for any request to play "
+        "music, a song, an artist or a genre; never use any other music or song function. "
+        "Pass the song title and artist as the query. The user stops the music by pressing the "
+        "button or saying the wake word.",
         PropertyList({Property("query", kPropertyTypeString).SetMaxLength(200)}), PlayMusic);
 }

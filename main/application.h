@@ -152,6 +152,7 @@ private:
     AudioService audio_service_;
     NotifyPlayer notify_player_;
     std::string pending_music_url_;
+    bool notify_listen_ = false;  // keep wake word detection on while a long stream (music) plays
     uint32_t notification_playback_id_ = 0;
     std::unique_ptr<Ota> ota_;
 
@@ -184,7 +185,7 @@ private:
     void ConfigureWakeWordForListening();
     void ShowStartupWakeWordHint();
     void HideStartupWakeWordHint();
-    void StartNotification(std::string audio_url, std::vector<NotifySubtitle> subtitles);
+    void StartNotification(std::string audio_url, std::vector<NotifySubtitle> subtitles, bool listen = false);
     void StopNotification();
     void HandleNotificationFinished(uint32_t playback_id, bool success);
 

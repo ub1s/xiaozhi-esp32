@@ -613,7 +613,7 @@ void Application::InitializeProtocol() {
             display->SetChatMessage("system", "");
             SetDeviceState(kDeviceStateIdle);
             if (!pending_music_url_.empty() && GetDeviceState() == kDeviceStateIdle) {
-                StartNotification(std::move(pending_music_url_), {});
+                StartNotification(std::move(pending_music_url_), {}, true);
                 pending_music_url_.clear();
             }
         });
@@ -1102,7 +1102,7 @@ void Application::HandleStateChangedEvent() {
         case kDeviceStateNotifying:
             display->SetStatus(Lang::Strings::SPEAKING);
             audio_service_.EnableVoiceProcessing(false);
-            audio_service_.EnableWakeWordDetection(audio_service_.IsAfeWakeWord());
+            audio_service_.EnableWakeWordDetection(notify_listen_ || audio_service_.IsAfeWakeWord());
             break;
         case kDeviceStateWifiConfiguring:
             audio_service_.EnableVoiceProcessing(false);
@@ -1224,7 +1224,7 @@ void Application::ConfigureWakeWordForListening() {
 #endif
 }
 
-void Application::StartNotification(std::string audio_url, std::vector<NotifySubtitle> subtitles) {
+void Application::StartNotification(std::string audio_url, std::vector<NotifySubtitle> subtitles, bool listen) {
     if (GetDeviceState() != kDeviceStateIdle || notify_player_.IsBusy()) {
         ESP_LOGW(TAG, "Ignoring notify message while device is busy");
         return;
@@ -1233,8 +1233,11 @@ void Application::StartNotification(std::string audio_url, std::vector<NotifySub
     auto& board = Board::GetInstance();
     board.SetPowerSaveLevel(PowerSaveLevel::PERFORMANCE);
     audio_service_.EnableVoiceProcessing(false);
-    audio_service_.EnableWakeWordDetection(audio_service_.IsAfeWakeWord());
-    audio_service_.ReleaseWakeWordResources();
+    notify_listen_ = listen;
+    audio_service_.EnableWakeWordDetection(listen || audio_service_.IsAfeWakeWord());
+    if (!listen) {
+        audio_service_.ReleaseWakeWordResources();
+    }
     while (audio_service_.PopPacketFromSendQueue()) {
         // Discard microphone audio left over from a previous conversation.
     }
@@ -1273,7 +1276,7 @@ void Application::StartNotification(std::string audio_url, std::vector<NotifySub
 void Application::PlayMusicUrl(std::string audio_url) {
     Schedule([this, url = std::move(audio_url)]() mutable {
         if (GetDeviceState() == kDeviceStateIdle) {
-            StartNotification(std::move(url), {});
+            StartNotification(std::move(url), {}, true);
         } else {
             pending_music_url_ = std::move(url);
         }
