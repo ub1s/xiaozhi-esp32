@@ -260,10 +260,10 @@ public:
         // Big face emoji only - no chat text overlay
     }
 
-    virtual void SetEmotion(const char* emotion) override {
+    virtual bool SetEmotion(const char* emotion) override {
         DisplayLockGuard lock(this);
         if (!emotion || emotion[0] == '\0') {
-            return;
+            return false;
         }
 
         // When neutral / robot_2 / default is requested, restore the default animation for current state:
@@ -288,14 +288,16 @@ public:
                     PlayAnimation(Tabymoji_GetById("startup"));
                     break;
             }
-            return;
+            return true;
         }
 
         // Specific emotion from server/LLM:
         const TabymojiAnimation* anim = Tabymoji_GetByEmotion(emotion);
         if (anim != nullptr) {
             PlayAnimation(anim);
+            return true;
         }
+        return false;
     }
 
     virtual void SetStatus(const char* status) override {
