@@ -1,9 +1,13 @@
 #include "music_tool.h"
 
 #include <esp_log.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 
+#include <atomic>
 #include <cctype>
-
+#include <expected>
+#include <memory>
 #include <string>
 
 #include "application.h"
@@ -18,6 +22,9 @@ namespace {
 
 constexpr int kPrepareTimeoutMs = 20000;
 constexpr size_t kMaxResponseBytes = 2048;
+constexpr uint32_t kPrepareStackSize = 8192;
+
+std::atomic<bool> preparing{false};
 
 std::string UrlEncode(const std::string& in) {
     static const char* hex = "0123456789ABCDEF";
@@ -48,16 +55,8 @@ std::string ProxyBaseUrl() {
     return url;
 }
 
-ToolResult PlayMusic(const PropertyList& properties) {
-    auto query = properties["query"].value<std::string>();
-    if (query.find_first_not_of(" \t\r\n") == std::string::npos) {
-        return std::unexpected("Empty music query");
-    }
-    auto base = ProxyBaseUrl();
-    if (base.empty()) {
-        return std::unexpected("Music server is not configured on this device");
-    }
-
+// Asks the music server to prepare the track and returns the URL of its stream.
+std::expected<std::string, std::string> Prepare(const std::string& base, const std::string& query) {
     auto network = Board::GetInstance().GetNetwork();
     auto http = network ? network->CreateHttp(4) : nullptr;
     if (!http) {
@@ -95,17 +94,57 @@ ToolResult PlayMusic(const PropertyList& properties) {
         return std::unexpected("Music server error " + std::to_string(*status) + ": " +
                                (cJSON_IsString(error) ? error->valuestring : "no details"));
     }
-    auto title = json ? cJSON_GetObjectItem(json.get(), "title") : nullptr;
     auto stream = json ? cJSON_GetObjectItem(json.get(), "stream") : nullptr;
-    if (!cJSON_IsString(title) || !cJSON_IsString(stream)) {
+    if (!cJSON_IsString(stream)) {
         return std::unexpected("Unexpected response from the music server");
     }
+    return base + stream->valuestring;
+}
 
-    std::string stream_url = base + stream->valuestring;
-    std::string title_str = title->valuestring;
-    ESP_LOGI(TAG, "Playing '%s'", title_str.c_str());
-    Application::GetInstance().PlayMusicUrl(std::move(stream_url));
-    return std::string("Started playing: ") + title_str +
+struct Job {
+    std::string base;
+    std::string query;
+};
+
+// Runs in its own task: tool callbacks run in the main task, and waiting for the network
+// there would freeze the screen, buttons and audio for seconds.
+void PrepareTask(void* arg) {
+    std::unique_ptr<Job> job(static_cast<Job*>(arg));
+    auto result = Prepare(job->base, job->query);
+    auto& app = Application::GetInstance();
+    if (result) {
+        ESP_LOGI(TAG, "Playing '%s'", job->query.c_str());
+        app.PlayMusicUrl(std::move(*result));
+    } else {
+        ESP_LOGW(TAG, "Music failed: %s", result.error().c_str());
+        app.Schedule([message = result.error()]() {
+            Application::GetInstance().Alert("Music", message.c_str(), "sad");
+        });
+    }
+    preparing = false;
+    vTaskDelete(nullptr);
+}
+
+ToolResult PlayMusic(const PropertyList& properties) {
+    auto query = properties["query"].value<std::string>();
+    if (query.find_first_not_of(" \t\r\n") == std::string::npos) {
+        return std::unexpected("Empty music query");
+    }
+    auto base = ProxyBaseUrl();
+    if (base.empty()) {
+        return std::unexpected("Music server is not configured on this device");
+    }
+    if (preparing.exchange(true)) {
+        return std::unexpected("Another song is being prepared, try again in a moment");
+    }
+
+    auto* job = new Job{std::move(base), query};
+    if (xTaskCreate(PrepareTask, "music_prepare", kPrepareStackSize, job, 3, nullptr) != pdPASS) {
+        delete job;
+        preparing = false;
+        return std::unexpected("Not enough memory to start the music");
+    }
+    return std::string("Playing: ") + query +
            ". Confirm briefly in one short sentence; music starts right after you finish speaking.";
 }
 

@@ -1275,10 +1275,15 @@ void Application::StartNotification(std::string audio_url, std::vector<NotifySub
 
 void Application::PlayMusicUrl(std::string audio_url) {
     Schedule([this, url = std::move(audio_url)]() mutable {
-        if (GetDeviceState() == kDeviceStateIdle) {
+        auto state = GetDeviceState();
+        if (state == kDeviceStateIdle) {
             StartNotification(std::move(url), {}, true);
-        } else {
-            pending_music_url_ = std::move(url);
+            return;
+        }
+        pending_music_url_ = std::move(url);
+        if (state == kDeviceStateListening && protocol_) {
+            // The assistant already finished its reply: end the conversation so the music can start.
+            protocol_->CloseAudioChannel();
         }
     });
 }
