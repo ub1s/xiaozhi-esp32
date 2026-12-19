@@ -55,7 +55,7 @@ ToolResult PlayMusic(const PropertyList& properties) {
     }
     auto base = ProxyBaseUrl();
     if (base.empty()) {
-        return std::unexpected("Music proxy is not configured on this device");
+        return std::unexpected("Music server is not configured on this device");
     }
 
     auto network = Board::GetInstance().GetNetwork();
@@ -69,12 +69,12 @@ ToolResult PlayMusic(const PropertyList& properties) {
     }
     auto opened = http->Open("GET", base + "/api/prepare?q=" + UrlEncode(query));
     if (!opened) {
-        return std::unexpected("Could not reach the music proxy: " + opened.error().ToString());
+        return std::unexpected("Could not reach the music server: " + opened.error().ToString());
     }
     auto status = http->GetStatusCode();
-    if (!status || *status != 200) {
+    if (!status) {
         http->Close();
-        return std::unexpected("Music proxy could not find that track");
+        return std::unexpected("Music server did not answer");
     }
 
     std::string body;
@@ -89,10 +89,16 @@ ToolResult PlayMusic(const PropertyList& properties) {
     http->Close();
 
     CJsonUniquePtr json(cJSON_Parse(body.c_str()));
+    if (*status != 200) {
+        auto error = json ? cJSON_GetObjectItem(json.get(), "error") : nullptr;
+        ESP_LOGW(TAG, "Music server returned %d: %s", *status, body.c_str());
+        return std::unexpected("Music server error " + std::to_string(*status) + ": " +
+                               (cJSON_IsString(error) ? error->valuestring : "no details"));
+    }
     auto title = json ? cJSON_GetObjectItem(json.get(), "title") : nullptr;
     auto stream = json ? cJSON_GetObjectItem(json.get(), "stream") : nullptr;
     if (!cJSON_IsString(title) || !cJSON_IsString(stream)) {
-        return std::unexpected("Unexpected response from the music proxy");
+        return std::unexpected("Unexpected response from the music server");
     }
 
     std::string stream_url = base + stream->valuestring;
@@ -110,7 +116,8 @@ void RegisterTabymojiMusicTool() {
         "self.music.play",
         "Play a song from YouTube on this device's speaker. ALWAYS use this tool for any request to play "
         "music, a song, an artist or a genre; never use any other music or song function. "
-        "Pass the song title and artist as the query. The user stops the music by pressing the "
-        "button or saying the wake word.",
+        "The query is the song and artist exactly as the user said them, in the user's own language; "
+        "never translate it into Chinese. If the user names no song, use a short English genre such "
+        "as 'popular music'. The user stops the music by pressing the button or saying the wake word.",
         PropertyList({Property("query", kPropertyTypeString).SetMaxLength(200)}), PlayMusic);
 }

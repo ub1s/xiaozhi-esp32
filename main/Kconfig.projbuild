@@ -1,7 +1,7 @@
 menu "Xiaozhi Assistant"
 
 config TABYMOJI_MUSIC_PROXY_URL
-    string "Tabymoji music proxy URL"
+    string "Tabymoji music server URL"
     default ""
     depends on BOARD_TYPE_TABYMOJI
     help
