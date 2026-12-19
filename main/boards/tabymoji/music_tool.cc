@@ -157,6 +157,6 @@ void RegisterTabymojiMusicTool() {
         "music, a song, an artist or a genre; never use any other music or song function. "
         "The query is the song and artist exactly as the user said them, in the user's own language; "
         "never translate it into Chinese. If the user names no song, use a short English genre such "
-        "as 'popular music'. The user stops the music by pressing the button or saying the wake word.",
+        "as 'popular music'. The user stops the music by pressing the button.",
         PropertyList({Property("query", kPropertyTypeString).SetMaxLength(200)}), PlayMusic);
 }

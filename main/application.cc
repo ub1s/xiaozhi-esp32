@@ -606,14 +606,18 @@ void Application::InitializeProtocol() {
         }
     });
 
-    protocol_->OnAudioChannelClosed([this, &board]() {
-        board.SetPowerSaveLevel(PowerSaveLevel::LOW_POWER);
+    protocol_->OnAudioChannelClosed([this]() {
         Schedule([this]() {
-            auto display = Board::GetInstance().GetDisplay();
-            display->SetChatMessage("system", "");
+            // The server answers our goodbye with its own: ignore that late one while music plays.
+            if (GetDeviceState() == kDeviceStateNotifying) {
+                return;
+            }
+            auto& board = Board::GetInstance();
+            board.SetPowerSaveLevel(PowerSaveLevel::LOW_POWER);
+            board.GetDisplay()->SetChatMessage("system", "");
             SetDeviceState(kDeviceStateIdle);
             if (!pending_music_url_.empty() && GetDeviceState() == kDeviceStateIdle) {
-                StartNotification(std::move(pending_music_url_), {}, true);
+                StartNotification(std::move(pending_music_url_), {});
                 pending_music_url_.clear();
             }
         });
@@ -1102,7 +1106,7 @@ void Application::HandleStateChangedEvent() {
         case kDeviceStateNotifying:
             display->SetStatus(Lang::Strings::SPEAKING);
             audio_service_.EnableVoiceProcessing(false);
-            audio_service_.EnableWakeWordDetection(notify_listen_ || audio_service_.IsAfeWakeWord());
+            audio_service_.EnableWakeWordDetection(audio_service_.IsAfeWakeWord());
             break;
         case kDeviceStateWifiConfiguring:
             audio_service_.EnableVoiceProcessing(false);
@@ -1224,7 +1228,7 @@ void Application::ConfigureWakeWordForListening() {
 #endif
 }
 
-void Application::StartNotification(std::string audio_url, std::vector<NotifySubtitle> subtitles, bool listen) {
+void Application::StartNotification(std::string audio_url, std::vector<NotifySubtitle> subtitles) {
     if (GetDeviceState() != kDeviceStateIdle || notify_player_.IsBusy()) {
         ESP_LOGW(TAG, "Ignoring notify message while device is busy");
         return;
@@ -1233,11 +1237,8 @@ void Application::StartNotification(std::string audio_url, std::vector<NotifySub
     auto& board = Board::GetInstance();
     board.SetPowerSaveLevel(PowerSaveLevel::PERFORMANCE);
     audio_service_.EnableVoiceProcessing(false);
-    notify_listen_ = listen;
-    audio_service_.EnableWakeWordDetection(listen || audio_service_.IsAfeWakeWord());
-    if (!listen) {
-        audio_service_.ReleaseWakeWordResources();
-    }
+    audio_service_.EnableWakeWordDetection(audio_service_.IsAfeWakeWord());
+    audio_service_.ReleaseWakeWordResources();
     while (audio_service_.PopPacketFromSendQueue()) {
         // Discard microphone audio left over from a previous conversation.
     }
@@ -1277,7 +1278,7 @@ void Application::PlayMusicUrl(std::string audio_url) {
     Schedule([this, url = std::move(audio_url)]() mutable {
         auto state = GetDeviceState();
         if (state == kDeviceStateIdle) {
-            StartNotification(std::move(url), {}, true);
+            StartNotification(std::move(url), {});
             return;
         }
         pending_music_url_ = std::move(url);
