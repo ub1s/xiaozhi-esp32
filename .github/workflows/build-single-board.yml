@@ -33,6 +33,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Set music server (tabymoji)
+        if: ${{ (inputs.board || 'tabymoji') == 'tabymoji' }}
+        env:
+          MUSIC_URL: ${{ secrets.MUSIC_URL }}
+          MUSIC_KEY: ${{ secrets.MUSIC_KEY }}
+        run: |
+          if [ -z "$MUSIC_URL" ]; then echo "MUSIC_URL secret is empty, music stays disabled"; exit 0; fi
+          python3 - <<'PY'
+          import json, os
+          path = "main/boards/tabymoji/config.json"
+          cfg = json.load(open(path))
+          extra = ['CONFIG_TABYMOJI_MUSIC_PROXY_URL="%s"' % os.environ["MUSIC_URL"], 'CONFIG_TABYMOJI_MUSIC_KEY="%s"' % os.environ["MUSIC_KEY"]]
+          for build in cfg["builds"]:
+              build["sdkconfig_append"] += extra
+          json.dump(cfg, open(path, "w"), indent=4)
+          PY
+
       - name: Build board
         shell: bash
         env:
